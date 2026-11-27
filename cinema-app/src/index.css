@@ -1,0 +1,54 @@
+@import 'tailwindcss';
+
+/* Design token: usati da Tailwind come utility (bg-surface, text-muted, …). */
+@theme {
+  --color-bg: #0b0b10;
+  --color-surface: #15151d;
+  --color-surface-2: #1f1f2a;
+  --color-border: #2c2c3a;
+  --color-text: #f4f4f7;
+  --color-muted: #a3a3b3;
+  --color-accent: #f5b400;
+  --color-accent-strong: #ffc933;
+  --color-on-accent: #141008;
+  --color-danger: #f87171;
+  --color-danger-surface: #3a1717;
+  --color-warning: #fbbf24;
+  --color-warning-surface: #3a2d0f;
+  --color-success: #34d399;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --radius-card: 0.75rem;
+
+  --spacing-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --spacing-safe-top: env(safe-area-inset-top, 0px);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-bg text-text font-sans antialiased;
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

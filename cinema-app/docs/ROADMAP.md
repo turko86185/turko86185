@@ -6,8 +6,8 @@ Una fase si chiude solo quando tutti i criteri di accettazione sono verificati; 
 | Fase | Titolo | Stato |
 |---|---|---|
 | 1 | Analisi e architettura | ✅ completata (2026-11-27) |
-| 2 | Frontend, routing, design system, PWA | ⏳ da iniziare |
-| 3 | Database, migrazioni, sicurezza Supabase | ⏳ |
+| 2 | Frontend, routing, design system, PWA | ✅ completata (2026-11-27) |
+| 3 | Database, migrazioni, sicurezza Supabase | ⏳ da iniziare |
 | 4 | Integrazione TMDB e catalogo | ⏳ |
 | 5 | Catalogo video autorizzato e player | ⏳ |
 | 6 | Profilo, preferiti, cronologia | ⏳ |
@@ -22,7 +22,7 @@ Consegnati: [ENVIRONMENT.md](./ENVIRONMENT.md), [ARCHITECTURE.md](./ARCHITECTURE
 
 Verifiche eseguite: vedi sezione "Verifica Fase 1" in fondo.
 
-## Fase 2 — Frontend, routing, design system, PWA
+## Fase 2 — Frontend, routing, design system, PWA ✅
 
 Implementazione: scaffold Vite React-TS; Tailwind 4; React Router con rotte e layout di ARCHITECTURE §3.3;
 componenti UI di base; `lib/env.ts` con schermata "configurazione mancante"; vite-plugin-pwa e icone; Vitest; Playwright.
@@ -35,10 +35,37 @@ Criteri di accettazione:
 - Manifest e service worker generati; Lighthouse/controllo manifest: installabile.
 - Nessun segreto nel bundle (`check:secrets`).
 
+### Verifica Fase 2 (2026-11-27)
+
+| Controllo | Esito |
+|---|---|
+| `npm run lint` (oxlint, plugin react / jsx-a11y / typescript) | 0 errori, 0 avvisi |
+| `npm run typecheck` (TypeScript 7, `strict`, `noUncheckedIndexedAccess`) | OK |
+| `npm test` (Vitest) | 75/75: env, URL immagini, parametri di rotta, componenti UI, avviso configurazione, prompt PWA, tutte le rotte, 404, navigazione, ricerca |
+| `npm run build` | OK, una chunk per pagina, service worker con 30 voci in precache |
+| `npm run check:secrets` | OK; test negativo: rileva secret key, JWT service_role, token TMDB e valori dei `.env` locali nel bundle |
+| `npm run test:e2e` (Playwright, build di produzione) | 53/53 su desktop, Android (Pixel 7) e iPhone 14 emulato; 4 test PWA eseguiti solo su desktop di proposito |
+| E2E PWA | manifest valido, icone raggiungibili, service worker attivo, **navigazione offline** funzionante |
+| E2E layout | nessuno scroll orizzontale; target touch della barra mobile ≥ 44px |
+| Screenshot desktop / iPhone | controllati a vista: header, barra inferiore, stati vuoti, login, avviso configurazione |
+| `npm audit` | 0 vulnerabilità (vedi SECURITY.md) |
+
+Problemi trovati e corretti durante la verifica:
+1. Un secondo router creato sullo stesso array di rotte andava in 404: React Router 8 modifica gli oggetti `lazy`.
+   Corretto con la factory `createRoutes()` (DECISIONS A-18).
+2. Avvisi di Fast Refresh: `buttonClasses` e `HydrateFallback` spostati in file propri.
+3. Regole di lint non adatte disattivate con motivazione (DECISIONS A-21).
+4. Vulnerabilità moderate nella catena di build di workbox: override di `glob` (DECISIONS A-22).
+
+Limiti noti: WebKit non è disponibile nel container (iPhone emulato su Chromium). L'installazione della PWA da Safari e
+il comportamento standalone su iOS vanno confermati su dispositivo reale (checklist Fase 7).
+
 ## Fase 3 — Database, migrazioni, sicurezza
 
 Implementazione: migrazioni per enum, tabelle, indici, trigger, viste, funzioni, RLS, privilegi di colonna,
-bucket Storage; tipi TypeScript generati; client Supabase e `AuthProvider` con login reale.
+bucket Storage; tipi TypeScript generati; client Supabase, TanStack Query e `AuthProvider` con login reale;
+rotte protette (`RequireAuth`, `RequireAdmin`); senza configurazione valida l'app mostra una schermata bloccante
+al posto dell'avviso attuale.
 
 Criteri di accettazione:
 - Migrazioni applicate da zero su PostgreSQL 16 locale (con stub minimo dello schema `auth`) senza errori.

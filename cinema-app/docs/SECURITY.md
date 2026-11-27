@@ -32,10 +32,20 @@ Regole operative:
    non creare mai `VITE_*` con valori segreti.
 2. Valori locali in `.env.local` (ignorato da git). Il repository contiene solo `.env.example` con segnaposto.
 3. Secret delle funzioni: `supabase secrets set TMDB_READ_ACCESS_TOKEN=…` (da terminale locale, mai in file committati).
-4. Prima di ogni commit: `git diff --cached` controllato per chiavi (`sb_secret_`, `service_role`, `eyJ` JWT, token TMDB).
-   Dalla Fase 2 si aggiunge uno script `npm run check:secrets`.
-5. Se una chiave viene esposta: rigenerarla subito nel dashboard (Supabase / TMDB). Rimuoverla dal codice non basta,
+4. Prima di ogni commit: `npm run check:secrets` (dopo `npm run build`). Lo script controlla `dist/` e tutti i file
+   versionati o nuovi non ignorati, e fallisce se trova: secret key Supabase (`sb_secret_…`), JWT con ruolo
+   `service_role`, token TMDB (JWT con scope `api_read`), oppure il valore di qualunque variabile **non** `VITE_*`
+   presente nei file `.env` locali.
+5. `src/lib/env.ts` rifiuta all'avvio una secret / service role key inserita per errore in
+   `VITE_SUPABASE_PUBLISHABLE_KEY` e mostra un avviso critico.
+6. Se una chiave viene esposta: rigenerarla subito nel dashboard (Supabase / TMDB). Rimuoverla dal codice non basta,
    perché la cronologia git resta pubblica.
+
+## Dipendenze
+
+- `npm audit --omit=dev`: 0 vulnerabilità nelle dipendenze di runtime (2026-11-27).
+- `npm audit` completo: 0 vulnerabilità, dopo un override di `glob` a `^14.0.2` per `workbox-build` (usato solo in build).
+  Verificato che il service worker generato sia identico (stesso elenco di precache) e che i test PWA passino.
 
 ## Checklist Supabase (dashboard)
 

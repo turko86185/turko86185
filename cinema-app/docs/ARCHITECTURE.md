@@ -83,11 +83,11 @@ flowchart LR
 
 ### 3.1 Stack
 
-React 19 · TypeScript · Vite 8 · Tailwind CSS 4 (`@tailwindcss/vite`) · React Router 7 (modalità data router,
-`createBrowserRouter`) · vite-plugin-pwa · hls.js · @supabase/supabase-js · Vitest + Testing Library · Playwright.
+React 19 · TypeScript 7 · Vite 8 · Tailwind CSS 4 (`@tailwindcss/vite`) · React Router 8 (pacchetto `react-router`,
+modalità data router con `createBrowserRouter`; `RouterProvider` da `react-router/dom`) · vite-plugin-pwa · hls.js · @supabase/supabase-js · Vitest + Testing Library · Playwright.
 
 Gestione dello stato server: **TanStack Query** (cache, retry, invalidazione dopo mutazioni su preferiti e
-cronologia). Nessun store globale aggiuntivo: la sessione auth è esposta tramite un `AuthProvider` React.
+cronologia), introdotta in Fase 3 insieme al primo accesso ai dati. Nessun store globale aggiuntivo: la sessione auth è esposta tramite un `AuthProvider` React.
 
 ### 3.2 Struttura delle cartelle
 
@@ -100,16 +100,22 @@ cinema-app/
 ├─ src/
 │  ├─ main.tsx
 │  ├─ app/
-│  │  ├─ router.tsx          # definizione rotte + lazy loading
-│  │  ├─ providers.tsx       # QueryClient, AuthProvider
+│  │  ├─ router.tsx          # createRoutes(): rotte, loader di validazione, lazy loading
+│  │  ├─ navigation.ts       # voci di navigazione (header desktop + barra mobile)
+│  │  ├─ RouteError.tsx      # errorElement: 404, chunk non caricabili, errori imprevisti
+│  │  ├─ ConfigBanner.tsx    # avviso configurazione mancante / chiave segreta
+│  │  ├─ PwaUpdatePrompt.tsx # avvisi "pronta offline" / "nuova versione"
+│  │  ├─ providers.tsx       # QueryClient, AuthProvider (Fase 3)
 │  │  └─ layouts/            # AppLayout (header, nav mobile), AuthLayout
-│  ├─ components/ui/         # design system: Button, IconButton, Card, Poster, Spinner,
-│  │                         # ErrorState, EmptyState, Skeleton, Dialog, Toast
+│  ├─ components/ui/         # design system: Button, ButtonLink, Poster, Spinner, Skeleton,
+│  │                         # ErrorState, EmptyState, PageHeader (altri quando servono)
 │  ├─ lib/
 │  │  ├─ env.ts              # lettura e validazione variabili d'ambiente
-│  │  ├─ supabase.ts         # client singleton
-│  │  ├─ errors.ts           # normalizzazione errori (AppError)
-│  │  └─ tmdbImage.ts        # costruzione URL immagini TMDB
+│  │  ├─ routeParams.ts      # validazione parametri di rotta
+│  │  ├─ tmdbImage.ts        # costruzione URL immagini TMDB
+│  │  ├─ supabase.ts         # client singleton (Fase 3)
+│  │  └─ errors.ts           # normalizzazione errori (Fase 3)
+│  ├─ test/                  # setup Vitest e sostituto del modulo virtuale PWA
 │  ├─ types/database.ts      # tipi generati: `supabase gen types typescript`
 │  └─ features/
 │     ├─ auth/               # LoginPage, RequireAuth, RequireAdmin, useSession
@@ -130,6 +136,7 @@ cinema-app/
 │     ├─ catalog-import/
 │     └─ verify-video-source/
 ├─ tests/e2e/                # Playwright (desktop, Android, iPhone emulati)
+├─ scripts/                  # check-secrets.mjs, verify-docs.mjs
 └─ docs/
 ```
 
@@ -152,12 +159,19 @@ file interni di un'altra, solo il suo `index.ts` pubblico.
 | `/admin` | CatalogAdmin | admin | Importazione titoli, gestione sorgenti/sottotitoli, verifica |
 | `*` | NotFoundPage | — | 404 |
 
-Le pagine sono caricate in lazy loading; ogni rotta ha un `errorElement` che mostra un `ErrorState` con azione di retry.
+Le pagine sono caricate in lazy loading (proprietà `lazy: { Component }`). I parametri (`mediaType`, `tmdbId`,
+`genreId`, `movieId`, `season`/`episode`) sono validati nei loader: un valore non valido produce un **404**, mai una
+pagina vuota. Un `errorElement` interno al layout gestisce 404, chunk non più disponibili dopo un deploy (con
+"Ricarica la pagina") ed errori imprevisti.
+
+Le rotte sono generate dalla factory `createRoutes()`: React Router modifica gli oggetti `lazy` dopo averli
+risolti, quindi ogni router deve ricevere oggetti nuovi (problema emerso nei test con più router).
 
 ### 3.4 Design system
 
-- Tema scuro di default (contesto cinema), token definiti come variabili CSS in `@theme` di Tailwind 4:
-  colori (`--color-bg`, `--color-surface`, `--color-accent`, …), raggi, spaziature, tipografia.
+- Tema scuro (contesto cinema), token definiti in `@theme` di Tailwind 4 in `src/index.css`:
+  colori (`bg`, `surface`, `surface-2`, `border`, `text`, `muted`, `accent`, `danger`, `warning`, `success`),
+  `radius-card`, safe area. Font di sistema: nessuna richiesta a servizi esterni.
 - Mobile-first; breakpoint Tailwind standard. Navigazione: barra in basso su mobile, header su desktop.
 - Componenti accessibili: focus visibile, `aria-*` sui controlli, target touch ≥ 44px, rispetto di `prefers-reduced-motion`.
 - `safe-area-inset-*` per iPhone con notch in modalità standalone.
@@ -170,8 +184,9 @@ Le pagine sono caricate in lazy loading; ogni rotta ha un `errorElement` che mos
   - `image.tmdb.org` → `CacheFirst`, scadenza 30 giorni, max ~300 voci.
   - API Supabase ed Edge Functions → `NetworkOnly` (dati personali e autorizzati: niente cache nel SW).
   - Video e manifest HLS → **mai** in cache (richieste Range, dimensioni, licenze).
-- Manifest: nome, `display: standalone`, `theme_color`, icone 192/512/maskable; meta `apple-touch-icon` e
-  `apple-mobile-web-app-*` per iOS. Icone generate con `@vite-pwa/assets-generator` da un SVG sorgente.
+- Manifest: nome, `display: standalone`, `theme_color`, icone 64/192/512/maskable; meta `apple-touch-icon` e
+  `apple-mobile-web-app-*` per iOS. Icone generate con `@vite-pwa/assets-generator` da `public/logo.svg`
+  (`npm run generate:icons`); i PNG sono versionati.
 - Fallback SPA: il server statico deve reindirizzare le rotte a `index.html` (`navigateFallback` nel SW).
 
 ---

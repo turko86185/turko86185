@@ -39,7 +39,7 @@ Conseguenze:
 | vite | 8.4.0 |
 | @vitejs/plugin-react | 6.3.0 (peer: vite ^8) |
 | react / react-dom | 19.3.1 |
-| react-router-dom | 7.18.7 |
+| react-router | 8.5.3 (`react-router-dom` è stato rimosso nella v8; la v7 resta mantenuta come 7.18.7) |
 | tailwindcss / @tailwindcss/vite | 4.3.5 (peer: vite ^5–^8) |
 | vite-plugin-pwa | 2.0.0 (peer: vite fino a ^8) |
 | hls.js | 1.7.4 |

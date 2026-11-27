@@ -20,8 +20,17 @@
 | A-14 | Nessun accesso `anon` ai dati | Piattaforma personale/privata |
 | A-15 | Admin senza accesso a preferiti/cronologia altrui | Minimizzazione dei dati personali |
 | A-16 | Service worker: nessuna cache di API e video | Dati personali, richieste Range, licenze |
+| A-17 | React Router 8 (`react-router`) invece della v7 | Versione `latest` stabile da giugno 2026; per una SPA in data mode cambia solo l'import di `RouterProvider` |
+| A-18 | Rotte generate da `createRoutes()` | React Router modifica gli oggetti `lazy` dopo il caricamento: un array condiviso rompe un secondo router |
+| A-19 | Validazione dei parametri nei loader, con 404 | Nessuna pagina vuota o richiesta remota con parametri non validi |
+| A-20 | `registerType: 'prompt'` per il service worker | L'aggiornamento non interrompe una riproduzione in corso: decide l'utente |
+| A-21 | Lint: `jsx-a11y/prefer-tag-over-role` e `react/react-in-jsx-scope` disattivate | La prima suggerisce `<output>` per gli avvisi di stato (semantica errata); la seconda è superata dal JSX transform |
+| A-22 | Override `glob ^14.0.2` per `workbox-build` | Corregge 4 vulnerabilità moderate della catena di build; output del service worker verificato identico |
+| A-23 | Font di sistema | Nessuna richiesta a CDN di font: privacy, offline, prestazioni |
 
-## Decisioni aperte (da confermare con il proprietario)
+## Decisioni aperte
+
+Il 2026-11-27 il proprietario ha dato l'ok alla Fase 2 senza indicazioni diverse: si procede con le proposte di default.
 
 | ID | Domanda | Proposta di default |
 |---|---|---|
