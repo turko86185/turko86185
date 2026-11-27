@@ -1,0 +1,28 @@
+# Dipendenze e build
+node_modules/
+dist/
+dev-dist/
+coverage/
+
+# Variabili d'ambiente: mai committare valori reali
+.env
+.env.*
+!.env.example
+
+# Supabase locale
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+supabase/functions/.env
+
+# Test
+test-results/
+playwright-report/
+tests/fixtures/media/
+
+# Editor / OS
+.DS_Store
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
